@@ -204,6 +204,16 @@ async function run() {
 
     // Payment related APIS: ______________________ Payment  __________________________//
 
+    app.get("/payment/:email", verifyToken, async (req, res) => {
+      const email = req.params.email;
+      if (email !== req.decoded.email) {
+        return res.status(403).send({ message: "forbidden access" });
+      }
+      const query = { email: email };
+      const result = await paymentCollection.find(query).toArray();
+      res.send(result);
+    });
+
     app.post("/create-payment-intent", async (req, res) => {
       const { price } = req.body;
       const amount = parseInt(price * 100);
@@ -223,12 +233,11 @@ async function run() {
       // payment hole cart produt delete hoye jabe
       const query = {
         _id: {
-           $in: payment.cartId.map((id) => new ObjectId(id)),
+          $in: payment.cartId.map((id) => new ObjectId(id)),
         },
       };
-      
 
-      const deleteResult = await cartCollection.deleteMany(query)
+      const deleteResult = await cartCollection.deleteMany(query);
 
       const paymentResult = await paymentCollection.insertOne(payment);
       res.send({ paymentResult, deleteResult });
@@ -241,7 +250,7 @@ async function run() {
     );
   } finally {
     // Ensures that the client will close when you finish/error
-    // await client.close(); 
+    // await client.close();
   }
 }
 run().catch(console.dir);
