@@ -147,7 +147,7 @@ async function run() {
         return res.send({ message: "user already exist", insertedId: null });
       }
 
-      const result = userCollection.insertOne(user);
+      const result = await userCollection.insertOne(user);
       res.send(result);
     });
 
@@ -241,6 +241,35 @@ async function run() {
 
       const paymentResult = await paymentCollection.insertOne(payment);
       res.send({ paymentResult, deleteResult });
+    });
+
+    // Admin Stats related APis: _______________________ Admin ________________________//
+    app.get("/admin-stats", async (req, res) => {
+      const users = await userCollection.estimatedDocumentCount();
+      const products = await productCollection.estimatedDocumentCount();
+      const orders = await paymentCollection.estimatedDocumentCount();
+
+      const result = await paymentCollection
+        .aggregate([
+          {
+            $group: {
+              _id: null,
+              totalRevenue: {
+                $sum: "$price",
+              },
+            },
+          },
+        ])
+        .toArray();
+
+      const revenue = result.length > 0 ? result[0].totalRevenue : 0;
+
+      res.send({
+        users,
+        products,
+        orders,
+        revenue,
+      });
     });
 
     // Send a ping to confirm a successful connection
